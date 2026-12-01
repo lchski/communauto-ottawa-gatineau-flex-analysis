@@ -9,7 +9,10 @@
     "observable": "observable"
   },
   "dependencies": {
-    "@observablehq/framework": "^1.13.4"
+    "@observablehq/framework": "^1.13.4",
+    "d3-dsv": "^3.0.2",
+    "d3-geo": "^3.1.2",
+    "shapefile": "^0.6.6"
   },
   "devDependencies": {
     "rimraf": "^5.0.5"

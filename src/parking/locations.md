@@ -3,7 +3,7 @@ title: "Parking: Where’d all those cars park?"
 ---
 
 ```js
-import {flex_observations_stopovers, flex_observations_stopovers_geo} from '../data/communauto.js'
+import {flex_observations_stopovers, flex_observations_stopovers_geo, report_period} from '../data/communauto.js'
 import {basemap_components, parkingmap_components, observations_to_geojson, plot_parking_observations} from '../lib/maps.js'
 ```
 
@@ -14,7 +14,7 @@ Because we can, here’s the most literal answer to the question: a map of every
 ```js
 Plot.plot({
   title: "Parking locations of Communauto FLEX cars in Ottawa/Gatineau",
-  subtitle: `October 2025–April 2026`, // TODO: make this dynamic or at least consolidated
+  subtitle: report_period,
   projection: {
     type: "mercator",
     domain: flex_observations_stopovers_geo,
@@ -33,7 +33,7 @@ That’s a lot of dots! (${flex_observations_stopovers_geo.features.length.toLoc
 ```js
 Plot.plot({
   title: "Heatmap: Parking locations of Communauto FLEX cars in Ottawa/Gatineau",
-  subtitle: `October 2025–April 2026`, // TODO: make this dynamic or at least consolidated
+  subtitle: report_period,
   projection: {
     type: "mercator",
     domain: flex_observations_stopovers_geo,

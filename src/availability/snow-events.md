@@ -5,6 +5,9 @@ title: "Availability: What was the impact of snow events?"
 ```js
 import {formatDate, formatPercent, sparkbar} from '../lib/helpers.js'
 import {flex_observations} from '../data/communauto.js'
+import {availability_by_day} from '../lib/observations.js'
+import {PROMISED_FLEET_SIZE} from '../lib/constants.js'
+import {parseLocalTime} from '../lib/time.js'
 ```
 
 # Availability: What was the impact of snow events?
@@ -13,10 +16,10 @@ The [general availability analysis](/availability/) showed that late November / 
 
 ```js
 const snow_events = [
-    {x1: new Date("2025-12-10"), x2: new Date("2025-12-12")},
-    {x1: new Date("2026-01-15"), x2: new Date("2026-01-16")},
-    {x1: new Date("2026-01-25"), x2: new Date("2026-01-27")},
-    {x1: new Date("2026-03-13"), x2: new Date("2026-03-14")},
+    {x1: parseLocalTime("2025-12-10"), x2: parseLocalTime("2025-12-12")},
+    {x1: parseLocalTime("2026-01-15"), x2: parseLocalTime("2026-01-16")},
+    {x1: parseLocalTime("2026-01-25"), x2: parseLocalTime("2026-01-27")},
+    {x1: parseLocalTime("2026-03-13"), x2: parseLocalTime("2026-03-14")},
 ]
 ```
 
@@ -25,7 +28,7 @@ Plot.plot({
     width,
     marks: [
         Plot.rect(
-            [{ x1: new Date("2025-11-25"), x2: new Date("2025-12-10") }],
+            [{ x1: parseLocalTime("2025-11-25"), x2: parseLocalTime("2025-12-10") }],
             {
                 x1: "x1",
                 x2: "x2",
@@ -43,19 +46,14 @@ Plot.plot({
             }
         ),
         Plot.lineY(
-            aq.from(flex_observations)
-                .groupby('datestamp', 'CarNo')
-                .count()
-                .groupby('datestamp')
-                .count()
-                .objects(),
+            availability_by_day(flex_observations),
             {
                 x: "datestamp",
                 y: "count",
                 tip: true
             }
         ),
-        Plot.ruleY([30], {
+        Plot.ruleY([PROMISED_FLEET_SIZE], {
             stroke: "currentColor",
             strokeDasharray: "1, 2",
             strokeDashoffset: 1
@@ -83,7 +81,7 @@ Plot.plot({
     width,
     marks: [
         Plot.rect(
-            [{ x1: new Date("2025-11-25"), x2: new Date("2025-12-10") }],
+            [{ x1: parseLocalTime("2025-11-25"), x2: parseLocalTime("2025-12-10") }],
             {
                 x1: "x1",
                 x2: "x2",
@@ -101,19 +99,14 @@ Plot.plot({
             }
         ),
         Plot.lineY(
-            aq.from(flex_observations)
-                .groupby('datestamp', 'CarNo')
-                .count()
-                .groupby('datestamp')
-                .count()
-                .objects(),
+            availability_by_day(flex_observations),
             {
                 x: "datestamp",
                 y: "count",
                 tip: true
             }
         ),
-        Plot.ruleY([30], {
+        Plot.ruleY([PROMISED_FLEET_SIZE], {
             stroke: "currentColor",
             strokeDasharray: "1, 2",
             strokeDashoffset: 1

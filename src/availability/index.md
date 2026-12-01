@@ -5,6 +5,8 @@ title: "Availability: How many cars were in service?"
 ```js
 import {formatDate, formatPercent, sparkbar} from '../lib/helpers.js'
 import {flex_observations} from '../data/communauto.js'
+import {availability_by_week} from '../lib/observations.js'
+import {PROMISED_FLEET_SIZE} from '../lib/constants.js'
 ```
 
 # Availability: How many cars were in service?
@@ -71,22 +73,14 @@ Plot.plot({
     width,
     marks: [
         Plot.lineY(
-            aq.from(flex_observations.map(d => ({
-                ...d,
-                weekstamp: d3.timeWeek.floor(d.timestamp)
-            })))
-                .groupby('weekstamp', 'CarNo')
-                .count()
-                .groupby('weekstamp')
-                .count()
-                .objects(),
+            availability_by_week(flex_observations),
             {
                 x: "weekstamp",
                 y: "count",
                 tip: true
             }
         ),
-        Plot.ruleY([30], {
+        Plot.ruleY([PROMISED_FLEET_SIZE], {
             stroke: "currentColor",
             strokeDasharray: "1, 2",
             strokeDashoffset: 1

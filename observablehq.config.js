@@ -27,12 +27,17 @@ export default {
     {
       name: "Parking",
       pages: [
-        {name: "Where’d all those cars park?", path: "/parking/locations"}
+        {name: "Where’d all those cars park?", path: "/parking/locations"},
+        {name: "How long were cars parked?", path: "/parking/duration"}
       ]
     },
     {
       name: "Bylaw confusion",
       path: "bylaw-confusion"
+    },
+    {
+      name: "Explore the latest data",
+      path: "/explore"
     }
   ],
 
