@@ -7,7 +7,7 @@ import {formatDate, formatPercent, sparkbar} from '../lib/helpers.js'
 import {flex_observations} from '../data/communauto.js'
 import {availability_by_day} from '../lib/observations.js'
 import {PROMISED_FLEET_SIZE} from '../lib/constants.js'
-import {parseLocalTime} from '../lib/time.js'
+import {parseLocalTime, withWallClock, formatWallClockDate} from '../lib/time.js'
 ```
 
 # Availability: What was the impact of snow events?
@@ -21,14 +21,20 @@ const snow_events = [
     {x1: parseLocalTime("2026-01-25"), x2: parseLocalTime("2026-01-27")},
     {x1: parseLocalTime("2026-03-13"), x2: parseLocalTime("2026-03-14")},
 ]
+
+// Charts show Eastern time for every viewer; see wallClock() in lib/time.js.
+const snow_events_chart = withWallClock(snow_events, 'x1', 'x2')
+const availability_by_day_chart = withWallClock(availability_by_day(flex_observations), 'datestamp')
+const pre_event_period_chart = withWallClock([{ x1: parseLocalTime("2025-11-25"), x2: parseLocalTime("2025-12-10") }], 'x1', 'x2')
 ```
 
 ```js
 Plot.plot({
     width,
+    x: {type: "utc"},
     marks: [
         Plot.rect(
-            [{ x1: parseLocalTime("2025-11-25"), x2: parseLocalTime("2025-12-10") }],
+            pre_event_period_chart,
             {
                 x1: "x1",
                 x2: "x2",
@@ -37,7 +43,7 @@ Plot.plot({
             }
         ),
         Plot.rect(
-            snow_events.slice(0,1),
+            snow_events_chart.slice(0,1),
             {
                 x1: "x1",
                 x2: "x2",
@@ -46,11 +52,11 @@ Plot.plot({
             }
         ),
         Plot.lineY(
-            availability_by_day(flex_observations),
+            availability_by_day_chart,
             {
                 x: "datestamp",
                 y: "count",
-                tip: true
+                tip: {format: {x: formatWallClockDate}}
             }
         ),
         Plot.ruleY([PROMISED_FLEET_SIZE], {
@@ -79,9 +85,10 @@ The first snow event was the longest, so it shows up most clearly in the data, b
 ```js
 Plot.plot({
     width,
+    x: {type: "utc"},
     marks: [
         Plot.rect(
-            [{ x1: parseLocalTime("2025-11-25"), x2: parseLocalTime("2025-12-10") }],
+            pre_event_period_chart,
             {
                 x1: "x1",
                 x2: "x2",
@@ -90,7 +97,7 @@ Plot.plot({
             }
         ),
         Plot.rect(
-            snow_events,
+            snow_events_chart,
             {
                 x1: "x1",
                 x2: "x2",
@@ -99,11 +106,11 @@ Plot.plot({
             }
         ),
         Plot.lineY(
-            availability_by_day(flex_observations),
+            availability_by_day_chart,
             {
                 x: "datestamp",
                 y: "count",
-                tip: true
+                tip: {format: {x: formatWallClockDate}}
             }
         ),
         Plot.ruleY([PROMISED_FLEET_SIZE], {

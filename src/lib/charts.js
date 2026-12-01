@@ -5,6 +5,11 @@ import * as aq from "npm:arquero"
 
 import {availability_by_hour} from "./observations.js"
 import {observations_within_radius, geojson_circle} from "./geo.js"
+import {wallClock, withWallClock, formatWallClockHour} from "./time.js"
+
+// Time axes show Eastern time for every viewer; see wallClock() in time.js.
+const easternTimeAxis = {label: "Date", type: "utc"}
+const easternHourTip = {format: {x: formatWallClockHour}}
 
 // Number of parked (available) cars at each hourly scrape.
 export const hourly_availability_chart = (observations, {width} = {}) => Plot.plot({
@@ -14,16 +19,13 @@ export const hourly_availability_chart = (observations, {width} = {}) => Plot.pl
     label: "Number of parked (available) cars",
     grid: true
   },
-  x: {
-    label: "Date",
-    type: "time"
-  },
+  x: easternTimeAxis,
   marks: [
     Plot.ruleY([0]),
-    Plot.line(availability_by_hour(observations), {
+    Plot.line(withWallClock(availability_by_hour(observations), "timestamp_normalized"), {
       x: "timestamp_normalized",
       y: "count",
-      tip: true
+      tip: easternHourTip
     })
   ]
 })
@@ -106,10 +108,7 @@ export const poi_availability_chart = ({poi, hours_total, hours_near}, {width} =
       label: "Number of parked (available) cars",
       grid: true
     },
-    x: {
-      label: "Date",
-      type: "time"
-    },
+    x: easternTimeAxis,
     color: {
       legend: true
     },
@@ -125,12 +124,13 @@ export const poi_availability_chart = ({poi, hours_total, hours_near}, {width} =
           .rename({count: 'Total available', count_near_poi: near_label})
           .fold(['Total available', near_label], {as: ['type', 'count']})
           .orderby('timestamp_normalized')
-          .objects(),
+          .objects()
+          .map(d => ({...d, timestamp_normalized: wallClock(d.timestamp_normalized)})),
         {
           x: "timestamp_normalized",
           y: "count",
           stroke: "type",
-          tip: true
+          tip: easternHourTip
         }
       )
     ]
