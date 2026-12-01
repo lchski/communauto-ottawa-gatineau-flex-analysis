@@ -22,6 +22,22 @@ const raw = tsvParse(readFileSync(RAW_OBSERVATIONS_PATH, "utf-8"))
 
 let unparseable = 0
 
+// ISO 8601 UTC, without milliseconds (the source data has none), to keep the file small.
+const toISOSeconds = (date) => date.toISOString().replace(/\.\d{3}Z$/, "Z")
+
+// Nearly every car carries the standing type 1 promotion, so only keep other
+// types (which seem to correspond to snow events, see issue #2). Empty
+// when there are none.
+const specialPromotions = (value) => {
+  if (!value || value === "null") return ""
+  try {
+    const special = JSON.parse(value).filter(p => p.VehiclePromotionType !== 1)
+    return special.length > 0 ? JSON.stringify(special) : ""
+  } catch {
+    return ""
+  }
+}
+
 const cleaned = []
 
 for (const d of raw) {
@@ -42,10 +58,10 @@ for (const d of raw) {
     Latitude: d.Latitude,
     Longitude: d.Longitude,
     LastUse: d.LastUse,
-    LastUseDate: lastUseDate.toISOString(),
-    timestamp: timestamp.toISOString(),
-    // kept for snow event analysis (issue #2); empty when there's no promotion
-    VehiclePromotions: d.VehiclePromotions === "null" ? "" : (d.VehiclePromotions ?? "")
+    LastUseDate: toISOSeconds(lastUseDate),
+    timestamp: toISOSeconds(timestamp),
+    // kept for snow event analysis (issue #2)
+    VehiclePromotions: specialPromotions(d.VehiclePromotions)
   })
 }
 
