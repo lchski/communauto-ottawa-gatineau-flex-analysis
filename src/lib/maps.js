@@ -1,33 +1,22 @@
 import {FileAttachment} from "observablehq:stdlib"
-import * as shapefile from "npm:shapefile"
 import * as Plot from "npm:@observablehq/plot";
 
 import {formatDatetime} from './helpers.js';
 
-const roads = await shapefile.read(
-	...(await Promise.all([
-		FileAttachment("../data/ottawa.ca/Road_Centrelines_simplify_25.shp").stream(),
-		// FileAttachment("../data/ottawa.ca/Road_Centrelines_simplify_25.dbf").stream()
-	]))
-)
+export {observations_to_geojson} from './geo.js'
 
-const ons_neighbourhoods = await shapefile.read(
-	...(await Promise.all([
-		FileAttachment("../data/ottawa.ca/ons_boundaries.shp").stream()
-	]))
-)
+// All basemap layers, trimmed to the area we map by the data loader in
+// ../data/basemap.json.js (issue #8).
+const basemap = await FileAttachment("../data/basemap.json").json()
 
-const wards = await FileAttachment("../data/ottawa.ca/wards_2022_to_2026-optim.geojson").json()
-
-const voie_publique = await shapefile.read(
-	...(await Promise.all([
-		FileAttachment("../data/gatineau.ca/VOIE_PUBLIQUE.shp").stream()
-	]))
-)
-
-const ottawa_residential_parking_zones = await FileAttachment("../data/ottawa.ca/residential_parking_zones.geojson").json()
-
-const ottawa_residential_parking_roads = await FileAttachment("../data/ottawa.ca/residential_parking_roads.geojson").json()
+const {
+	wards,
+	ons_neighbourhoods,
+	roads,
+	voie_publique,
+	residential_parking_zones: ottawa_residential_parking_zones,
+	residential_parking_roads: ottawa_residential_parking_roads
+} = basemap
 
 export const basemap_components = [
     Plot.geo(wards, {strokeWidth: 0.3}),
@@ -47,61 +36,45 @@ export const parkingmap_components = [
 	)
 ]
 
-export const observations_to_geojson = (observations_to_convert) => {
-	const observations_geojson = {
-		type: "FeatureCollection",
-		features: []
-	}
-	
-	observations_to_convert.forEach(observation => {
-		const feature = {
-			type: "Feature",
-			geometry: {
-				type: "Point",
-				coordinates: [observation.Longitude, observation.Latitude]
+// Set `show_current` to add a "Current location" line to the tooltip, for
+// data where `isCurrent` is meaningful (the explorer page, issue #9).
+export const plot_parking_observations = (observations_to_plot, options = {}) => {
+	const {fill = "isCurrent", fillOpacity = 1, show_current = false} = options
+
+	return Plot.geo(observations_to_plot, {
+		fill,
+		fillOpacity,
+		channels: {
+			car: {
+				label: "Car #",
+				value: d => `${d.properties.CarNo}`,
 			},
-			properties: {
-				...observation
+			parked_at: {
+				label: "Parked at",
+				value: d => formatDatetime(d.properties.LastUseDate),
+			},
+			last_seen: {
+				label: "Last seen",
+				value: d => formatDatetime(d.properties.timestamp),
+			},
+			...(show_current ? {
+				is_current: {
+					label: "Current location (approx)",
+					value: d => d.properties.isCurrent ? `✅` : `❌`,
+				}
+			} : {}),
+			hours_parked: {
+				label: "Hours parked (approx)",
+				value: d => d.properties.LastUse
+			}
+		},
+		tip: {
+			format: {
+				fill: false,
+				x: false,
+				y: false,
+				symbol: false
 			}
 		}
-		
-		observations_geojson.features.push(feature)
 	})
-	
-	return observations_geojson;
 }
-
-export const plot_parking_observations = (observations_to_plot, options = {fill: "isCurrent", fillOpacity: 1}) => Plot.geo(observations_to_plot, {
-	fill: options.fill,
-	fillOpacity: options.fillOpacity,
-	channels: {
-		car: {
-			label: "Car #",
-			value: d => `${d.properties.CarNo}`,
-		},
-		parked_at: {
-			label: "Parked at",
-			value: d => formatDatetime(d.properties.LastUseDate),
-		},
-		last_seen: {
-			label: "Last seen",
-			value: d => formatDatetime(d.properties.timestamp),
-		},
-		// is_current: { // TODO: if we want "current" data (e.g., in a refreshable page, see issue #9), uncomment this
-		// 	label: "Current location (approx)",
-		// 	value: d => d.properties.isCurrent ? `✅` : `❌`,
-		// },
-		hours_parked: {
-			label: "Hours parked (approx)",
-			value: d => d.properties.LastUse
-		}
-	},
-	tip: {
-		format: {
-			fill: false,
-			x: false,
-			y: false,
-			symbol: false
-		}
-	}
-})

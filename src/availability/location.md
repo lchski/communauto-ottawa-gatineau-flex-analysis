@@ -73,3 +73,37 @@ const position_of_interest = view(Inputs.form({ // uses Museum of Nature as defa
   radius: Inputs.number({label: "Radius (metres)", placeholder: 500, value: 500}),
 }))
 ```
+
+```js
+import {flex_observations_stopovers_geo} from '../data/communauto.js'
+import {basemap_components, plot_parking_observations} from '../lib/maps.js'
+import {poi_summary, poi_availability_chart, poi_circles} from '../lib/charts.js'
+```
+
+```js
+const poi_stats = poi_summary(flex_observations, poi_debounced)
+```
+
+```js
+poi_availability_chart(poi_stats, {width})
+```
+
+Of the ${poi_stats.n_observations.toLocaleString()} parked FLEX car observations, ${poi_stats.n_observations_near.toLocaleString()} have been within ${poi_debounced.radius.toLocaleString()} metres of your point of interest.
+
+Of the ${poi_stats.hours_total.length.toLocaleString()} hours when parked FLEX cars have been observed, you could find a car within ${poi_debounced.radius.toLocaleString()} metres of your point of interest **${poi_stats.pct_hours_near}% of the time**. If you went a bit wider, you could find a car within ${(poi_debounced.radius * 2).toLocaleString()} metres **${poi_stats.pct_hours_near_doubled}% of the time**.
+
+```js
+Plot.plot({
+  title: "Parking locations of Communauto FLEX cars near your point of interest",
+  projection: {
+    type: "mercator",
+    domain: flex_observations_stopovers_geo,
+    inset: 50
+  },
+  marks: [
+    ...basemap_components,
+    plot_parking_observations(flex_observations_stopovers_geo, {fill: "currentColor", fillOpacity: 0.25}),
+    ...poi_circles(poi_debounced)
+  ]
+})
+```

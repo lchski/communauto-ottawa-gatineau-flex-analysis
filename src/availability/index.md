@@ -5,6 +5,9 @@ title: "Availability: How many cars were in service?"
 ```js
 import {formatDate, formatPercent, sparkbar} from '../lib/helpers.js'
 import {flex_observations} from '../data/communauto.js'
+import {availability_by_week} from '../lib/observations.js'
+import {PROMISED_FLEET_SIZE} from '../lib/constants.js'
+import {easternDayCount, wallClock, withWallClock, formatWallClockDate} from '../lib/time.js'
 ```
 
 # Availability: How many cars were in service?
@@ -24,7 +27,7 @@ const availability_by_car = aq.from(flex_observations)
         .objects()
         .map(d => ({
             ...d,
-            n_days_first_last_seen: d3.timeDay.count(d.first_seen, d.last_seen)
+            n_days_first_last_seen: easternDayCount(d.first_seen, d.last_seen)
         }))
         .map(d => ({
             ...d,
@@ -69,24 +72,17 @@ How consistently were these cars available? (Note that “available” is a comb
 ```js
 Plot.plot({
     width,
+    x: {type: "utc"}, // Eastern time for every viewer; see wallClock() in lib/time.js
     marks: [
         Plot.lineY(
-            aq.from(flex_observations.map(d => ({
-                ...d,
-                weekstamp: d3.timeWeek.floor(d.timestamp)
-            })))
-                .groupby('weekstamp', 'CarNo')
-                .count()
-                .groupby('weekstamp')
-                .count()
-                .objects(),
+            withWallClock(availability_by_week(flex_observations), 'weekstamp'),
             {
                 x: "weekstamp",
                 y: "count",
-                tip: true
+                tip: {format: {x: formatWallClockDate}}
             }
         ),
-        Plot.ruleY([30], {
+        Plot.ruleY([PROMISED_FLEET_SIZE], {
             stroke: "currentColor",
             strokeDasharray: "1, 2",
             strokeDashoffset: 1
@@ -101,7 +97,7 @@ const least_available_car = d3.sort(availability_by_car, (a, b) => d3.ascending(
 
 This chart tells us that there was never a week where all 30 cars were observed to be in service at once. This isn’t a huge surprise, given the combination of expected usage and maintenance. (The chart also tells us that something odd happened in early December—we [dive into that on another page](/availability/snow-events).)
 
-We can see, looking back at the table of cars, that one wasn’t like the others: #${least_available_car.CarNo} was only in service between ${formatDate(least_available_car.first_seen)} and ${formatDate(least_available_car.last_seen)} (${d3.timeDay.count(least_available_car.first_seen, least_available_car.last_seen)} days total). Of this time, it was only actually observed (i.e., available to rent at some point that day) on ${least_available_car.n_days_seen} days (${formatPercent(least_available_car.pct_days_seen_vs_service)}% of the total days in service).
+We can see, looking back at the table of cars, that one wasn’t like the others: #${least_available_car.CarNo} was only in service between ${formatDate(least_available_car.first_seen)} and ${formatDate(least_available_car.last_seen)} (${easternDayCount(least_available_car.first_seen, least_available_car.last_seen)} days total). Of this time, it was only actually observed (i.e., available to rent at some point that day) on ${least_available_car.n_days_seen} days (${formatPercent(least_available_car.pct_days_seen_vs_service)}% of the total days in service).
 
 These questions are most fun at scale: when did cars enter service (cross), for how long were they in service (dot), and when did they go out of service (triangle)?
 
@@ -113,7 +109,8 @@ Plot.plot({
         tickFormat: d => String(d)
     },
     x: {
-        label: "Date"
+        label: "Date",
+        type: "utc" // Eastern time for every viewer; see wallClock() in lib/time.js
     },
     width,
     marks: [
@@ -129,7 +126,8 @@ Plot.plot({
                 })
                 .filter(d => d._row > 1 && d._row < d._n) // drop first (1) and last (_n)
                 .select(aq.not('_row', '_n')) // remove temp columns
-                .objects(),
+                .objects()
+                .map(d => ({...d, datestamp: wallClock(d.datestamp)})),
             {
                 x: "datestamp",
                 fy: "CarNo",
@@ -143,7 +141,8 @@ Plot.plot({
                 .count()
                 .groupby('CarNo')
                 .slice(0, 1)
-                .objects(),
+                .objects()
+                .map(d => ({...d, datestamp: wallClock(d.datestamp)})),
             {
                 x: "datestamp",
                 fy: "CarNo",
@@ -158,7 +157,8 @@ Plot.plot({
                 .count()
                 .groupby('CarNo')
                 .slice(-1)
-                .objects(),
+                .objects()
+                .map(d => ({...d, datestamp: wallClock(d.datestamp)})),
             {
                 x: "datestamp",
                 fy: "CarNo",

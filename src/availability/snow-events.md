@@ -5,6 +5,9 @@ title: "Availability: What was the impact of snow events?"
 ```js
 import {formatDate, formatPercent, sparkbar} from '../lib/helpers.js'
 import {flex_observations} from '../data/communauto.js'
+import {availability_by_day} from '../lib/observations.js'
+import {PROMISED_FLEET_SIZE} from '../lib/constants.js'
+import {parseLocalTime, withWallClock, formatWallClockDate} from '../lib/time.js'
 ```
 
 # Availability: What was the impact of snow events?
@@ -13,19 +16,25 @@ The [general availability analysis](/availability/) showed that late November / 
 
 ```js
 const snow_events = [
-    {x1: new Date("2025-12-10"), x2: new Date("2025-12-12")},
-    {x1: new Date("2026-01-15"), x2: new Date("2026-01-16")},
-    {x1: new Date("2026-01-25"), x2: new Date("2026-01-27")},
-    {x1: new Date("2026-03-13"), x2: new Date("2026-03-14")},
+    {x1: parseLocalTime("2025-12-10"), x2: parseLocalTime("2025-12-12")},
+    {x1: parseLocalTime("2026-01-15"), x2: parseLocalTime("2026-01-16")},
+    {x1: parseLocalTime("2026-01-25"), x2: parseLocalTime("2026-01-27")},
+    {x1: parseLocalTime("2026-03-13"), x2: parseLocalTime("2026-03-14")},
 ]
+
+// Charts show Eastern time for every viewer; see wallClock() in lib/time.js.
+const snow_events_chart = withWallClock(snow_events, 'x1', 'x2')
+const availability_by_day_chart = withWallClock(availability_by_day(flex_observations), 'datestamp')
+const pre_event_period_chart = withWallClock([{ x1: parseLocalTime("2025-11-25"), x2: parseLocalTime("2025-12-10") }], 'x1', 'x2')
 ```
 
 ```js
 Plot.plot({
     width,
+    x: {type: "utc"},
     marks: [
         Plot.rect(
-            [{ x1: new Date("2025-11-25"), x2: new Date("2025-12-10") }],
+            pre_event_period_chart,
             {
                 x1: "x1",
                 x2: "x2",
@@ -34,7 +43,7 @@ Plot.plot({
             }
         ),
         Plot.rect(
-            snow_events.slice(0,1),
+            snow_events_chart.slice(0,1),
             {
                 x1: "x1",
                 x2: "x2",
@@ -43,19 +52,14 @@ Plot.plot({
             }
         ),
         Plot.lineY(
-            aq.from(flex_observations)
-                .groupby('datestamp', 'CarNo')
-                .count()
-                .groupby('datestamp')
-                .count()
-                .objects(),
+            availability_by_day_chart,
             {
                 x: "datestamp",
                 y: "count",
-                tip: true
+                tip: {format: {x: formatWallClockDate}}
             }
         ),
-        Plot.ruleY([30], {
+        Plot.ruleY([PROMISED_FLEET_SIZE], {
             stroke: "currentColor",
             strokeDasharray: "1, 2",
             strokeDashoffset: 1
@@ -81,9 +85,10 @@ The first snow event was the longest, so it shows up most clearly in the data, b
 ```js
 Plot.plot({
     width,
+    x: {type: "utc"},
     marks: [
         Plot.rect(
-            [{ x1: new Date("2025-11-25"), x2: new Date("2025-12-10") }],
+            pre_event_period_chart,
             {
                 x1: "x1",
                 x2: "x2",
@@ -92,7 +97,7 @@ Plot.plot({
             }
         ),
         Plot.rect(
-            snow_events,
+            snow_events_chart,
             {
                 x1: "x1",
                 x2: "x2",
@@ -101,19 +106,14 @@ Plot.plot({
             }
         ),
         Plot.lineY(
-            aq.from(flex_observations)
-                .groupby('datestamp', 'CarNo')
-                .count()
-                .groupby('datestamp')
-                .count()
-                .objects(),
+            availability_by_day_chart,
             {
                 x: "datestamp",
                 y: "count",
-                tip: true
+                tip: {format: {x: formatWallClockDate}}
             }
         ),
-        Plot.ruleY([30], {
+        Plot.ruleY([PROMISED_FLEET_SIZE], {
             stroke: "currentColor",
             strokeDasharray: "1, 2",
             strokeDashoffset: 1
