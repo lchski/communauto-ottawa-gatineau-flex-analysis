@@ -3,15 +3,15 @@
 import * as Plot from "npm:@observablehq/plot"
 import * as aq from "npm:arquero"
 
-import {availability_by_hour} from "./observations.js"
+import {availability_by_scrape} from "./observations.js"
 import {observations_within_radius, geojson_circle} from "./geo.js"
-import {wallClock, withWallClock, formatWallClockHour} from "./time.js"
+import {wallClock, withWallClock, formatWallClockTime} from "./time.js"
 
 // Time axes show Eastern time for every viewer; see wallClock() in time.js.
 const easternTimeAxis = {label: "Date", type: "utc"}
-const easternHourTip = {format: {x: formatWallClockHour}}
+const easternTimeTip = {format: {x: formatWallClockTime}}
 
-// Number of parked (available) cars at each hourly scrape.
+// Number of parked (available) cars at each (roughly hourly) scrape.
 export const hourly_availability_chart = (observations, {width} = {}) => Plot.plot({
   width,
   title: "Parked Communauto FLEX cars in Ottawa/Gatineau",
@@ -22,10 +22,10 @@ export const hourly_availability_chart = (observations, {width} = {}) => Plot.pl
   x: easternTimeAxis,
   marks: [
     Plot.ruleY([0]),
-    Plot.line(withWallClock(availability_by_hour(observations), "timestamp_normalized"), {
-      x: "timestamp_normalized",
+    Plot.line(withWallClock(availability_by_scrape(observations), "timestamp"), {
+      x: "timestamp",
       y: "count",
-      tip: easternHourTip
+      tip: easternTimeTip
     })
   ]
 })
@@ -81,11 +81,11 @@ export const parking_duration_chart = (stopovers, {width} = {}) => Plot.plot({
 // Everything the point-of-interest charts and text need, for a
 // {latitude, longitude, radius} position.
 export function poi_summary(observations, poi) {
-  const hours_total = availability_by_hour(observations)
+  const hours_total = availability_by_scrape(observations)
   const near = observations_within_radius(observations, poi, poi.radius)
   const near_doubled = observations_within_radius(observations, poi, poi.radius * 2)
-  const hours_near = availability_by_hour(near)
-  const hours_near_doubled = availability_by_hour(near_doubled)
+  const hours_near = availability_by_scrape(near)
+  const hours_near_doubled = availability_by_scrape(near_doubled)
 
   return {
     poi,
@@ -117,20 +117,20 @@ export const poi_availability_chart = ({poi, hours_total, hours_near}, {width} =
       Plot.line(
         aq.from(hours_total)
           .join_left(
-            hours_near.length === 0 ? aq.table({timestamp_normalized: [], count_near_poi: []}) : aq.from(hours_near).rename({count: 'count_near_poi'}),
-            'timestamp_normalized'
+            hours_near.length === 0 ? aq.table({timestamp: [], count_near_poi: []}) : aq.from(hours_near).rename({count: 'count_near_poi'}),
+            'timestamp'
           )
           .impute({ count_near_poi: () => 0 })
           .rename({count: 'Total available', count_near_poi: near_label})
           .fold(['Total available', near_label], {as: ['type', 'count']})
-          .orderby('timestamp_normalized')
+          .orderby('timestamp')
           .objects()
-          .map(d => ({...d, timestamp_normalized: wallClock(d.timestamp_normalized)})),
+          .map(d => ({...d, timestamp: wallClock(d.timestamp)})),
         {
-          x: "timestamp_normalized",
+          x: "timestamp",
           y: "count",
           stroke: "type",
-          tip: easternHourTip
+          tip: easternTimeTip
         }
       )
     ]

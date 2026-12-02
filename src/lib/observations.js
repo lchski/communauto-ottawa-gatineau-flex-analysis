@@ -41,11 +41,13 @@ export const availability_by_week = (observations) => {
         .objects()
 }
 
-// Number of parked (available) cars observed at each hourly scrape.
-export const availability_by_hour = (observations) => aq.from(observations)
-    .groupby('timestamp_normalized')
+// Number of parked (available) cars observed at each scrape. Groups by the
+// exact scrape timestamp, not by hour: some hours have two scrapes, and
+// grouping by hour would add them together.
+export const availability_by_scrape = (observations) => aq.from(observations)
+    .groupby('timestamp')
     .count()
-    .orderby('timestamp_normalized')
+    .orderby('timestamp')
     .objects()
 
 // Sorted list of distinct car numbers.

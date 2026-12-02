@@ -136,7 +136,7 @@ export const formatMonthYear = safely(monthYearFormatter)
 // in UTC for a "utc" scale; it can't use another zone. So to show Eastern
 // time to every viewer, charts convert each instant to a "wall-clock" date
 // whose UTC fields hold the Eastern date and time, and use `type: "utc"` on
-// the time scale. Use `formatWallClockDate` / `formatWallClockHour` to format
+// the time scale. Use `formatWallClockDate` / `formatWallClockTime` to format
 // those values (e.g., in tooltips). Only use wall-clock dates for display.
 const wallClockCache = new Map()
 export function wallClock(date) {
@@ -158,4 +158,4 @@ export const withWallClock = (rows, ...keys) => rows.map(d => {
 })
 
 export const formatWallClockDate = safely(new Intl.DateTimeFormat("en-US", {timeZone: "UTC", month: "short", day: "numeric", year: "numeric"}))
-export const formatWallClockHour = safely(new Intl.DateTimeFormat("en-US", {timeZone: "UTC", month: "short", day: "numeric", year: "numeric", hour: "numeric"}))
+export const formatWallClockTime = safely(new Intl.DateTimeFormat("en-US", {timeZone: "UTC", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit"}))
